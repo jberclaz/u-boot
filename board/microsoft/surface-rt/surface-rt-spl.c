@@ -18,6 +18,8 @@
 #define TPS65911_VDDCTRL_SR_REG		0x27
 #define TPS65911_VDDCTRL_OP_DATA	(0x2400 | TPS65911_VDDCTRL_OP_REG)
 #define TPS65911_VDDCTRL_SR_DATA	(0x0100 | TPS65911_VDDCTRL_SR_REG)
+#define TPS65911_EN1_SMPS_ASS_REG	0x46
+#define TPS65911_EN1_SMPS_ASS_DATA	(0x0000 | TPS65911_EN1_SMPS_ASS_REG)
 
 #define TPS62361B_I2C_ADDR		(0x60 << 1)
 #define TPS62361B_SET3_REG		0x03
@@ -28,6 +30,14 @@ void pmic_enable_cpu_vdd(void)
 	/* Set VDD_CORE to 1.200V. */
 	tegra_i2c_ll_write(TPS62361B_I2C_ADDR, TPS62361B_SET3_DATA);
 
+	udelay(1000);
+
+	/*
+	 * Linux assigns VDDCTRL to the EN1 input (CPU_PWR_REQ) with a 0 V
+	 * sleep voltage. A PMC warm reset does not reset the PMIC, so drop
+	 * that assignment to start from the same state as a cold boot.
+	 */
+	tegra_i2c_ll_write(TPS65911_I2C_ADDR, TPS65911_EN1_SMPS_ASS_DATA);
 	udelay(1000);
 
 	/*
