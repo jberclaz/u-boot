@@ -284,12 +284,20 @@ int warmboot_prepare_code(u32 seg_address, u32 seg_length)
 	dst_header->entry_point = NV_WB_RUN_ADDRESS;
 	dst_header->code_length = length;
 
-	if (is_encrypted)
-		encrypt_wb_code((u8 *)wb_start, (u8 *)dst_header,
-				length + sizeof(struct wb_header));
-	else
-		/* copy the wb code directly following dst_header */
-		memcpy((char *)(dst_header + 1), (char *)wb_start, length);
+	/* copy the wb code directly following dst_header */
+	memcpy((char *)(dst_header + 1), (char *)wb_start, length);
+
+	/*
+	 * Encrypt in place, from random_aes_block on: the header fields the
+	 * boot ROM checks after decryption (length_secure, destination,
+	 * entry_point, code_length) and the code that follows them.
+	 */
+	if (is_encrypted) {
+		err = encrypt_wb_code((u8 *)dst_header, (u8 *)dst_header,
+				      length + sizeof(struct wb_header));
+		if (err)
+			goto fail;
+	}
 
 	if (is_signed)
 		err = sign_wb_code(seg_address, dst_header->length_insecure);
