@@ -1,5 +1,12 @@
 if TEGRA30
 
+config TEGRA_LP0
+	bool
+	select TEGRA_CRYPTO
+	help
+	  Save the SDRAM parameters in the PMC scratch registers and prepare
+	  the warm boot code, so that the boot ROM can resume Linux from LP0.
+
 choice
 	prompt "Tegra30 board select"
 	optional
