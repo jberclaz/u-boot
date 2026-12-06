@@ -58,6 +58,7 @@ config TARGET_QC750
 config TARGET_SURFACE_RT
 	bool "Microsoft Tegra30 Surface RT board"
 	select BOARD_LATE_INIT
+	select TEGRA_LP0
 
 config TARGET_TEC_NG
 	bool "Avionic Design TEC-NG board"
