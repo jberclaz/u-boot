@@ -635,6 +635,10 @@ int warmboot_save_sdram_params(void)
 	return 0;
 }
 
+/* The prepared warm boot code for the kernel DT, 0 if there is none */
+u32 warmboot_code_addr;
+u32 warmboot_code_size;
+
 static void determine_crypto_options(int *is_encrypted, int *is_signed)
 {
 	switch (tegra_fuse_get_operation_mode()) {
@@ -752,12 +756,16 @@ int warmboot_prepare_code(u32 seg_address, u32 seg_length)
 		err = sign_wb_code(seg_address, dst_header->length_insecure);
 
 fail:
-	if (err)
+	if (err) {
 		printf("Warning: warmboot code copy failed (error=%d)\n", err);
-	else
-		printf("LP0: warm boot code at 0x%08x, %s\n", seg_address,
-		       is_encrypted ? "encrypted and signed" :
-		       is_signed ? "signed" : "plain");
+		return err;
+	}
 
-	return err;
+	warmboot_code_addr = seg_address;
+	warmboot_code_size = seg_length;
+	printf("LP0: warm boot code at 0x%08x, %s\n", seg_address,
+	       is_encrypted ? "encrypted and signed" :
+	       is_signed ? "signed" : "plain");
+
+	return 0;
 }

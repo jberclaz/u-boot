@@ -119,6 +119,11 @@ union scratch3_reg {
 int warmboot_save_sdram_params(void);
 
 int warmboot_prepare_code(u32 seg_address, u32 seg_length);
+
+/* Tegra30: set by warmboot_prepare_code() on success, for the kernel DT */
+extern u32 warmboot_code_addr;
+extern u32 warmboot_code_size;
+
 void wb_start(void);	/* Start of WB assembly code */
 void wb_end(void);	/* End of WB assembly code */
 
