@@ -747,12 +747,16 @@ int warmboot_prepare_code(u32 seg_address, u32 seg_length)
 		err = sign_wb_code(seg_address, dst_header->length_insecure);
 
 fail:
-	if (err)
+	if (err) {
 		log_warning("LP0: cannot prepare the warm boot code: %d\n", err);
-	else
-		log_info("LP0: warm boot code at 0x%08x, %s\n", seg_address,
-			 is_encrypted ? "encrypted and signed" :
-			 is_signed ? "signed" : "plain");
+		return err;
+	}
 
-	return err;
+	warmboot_code_addr = seg_address;
+	warmboot_code_size = seg_length;
+	log_info("LP0: warm boot code at 0x%08x, %s\n", seg_address,
+		 is_encrypted ? "encrypted and signed" :
+		 is_signed ? "signed" : "plain");
+
+	return 0;
 }

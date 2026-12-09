@@ -294,6 +294,11 @@ int warmboot_prepare_code(u32 seg_address, u32 seg_length)
 	if (is_signed)
 		err = sign_wb_code(seg_address, dst_header->length_insecure);
 
+	if (!err) {
+		warmboot_code_addr = seg_address;
+		warmboot_code_size = seg_length;
+	}
+
 fail:
 	if (err)
 		printf("Warning: warmboot code copy failed (error=%d)\n", err);

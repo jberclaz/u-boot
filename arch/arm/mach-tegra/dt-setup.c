@@ -5,10 +5,75 @@
 
 #include <env.h>
 #include <fdtdec.h>
+#include <log.h>
 #include <stdlib.h>
 #include <linux/if_ether.h>
+#include <asm/arch-tegra/ap.h>
 #include <asm/arch-tegra/cboot.h>
+#include <asm/arch-tegra/gp_padctrl.h>
 #include <asm/arch-tegra/gpu.h>
+#include <asm/arch-tegra/warmboot.h>
+
+/*
+ * Tell Linux where the LP0 warm boot code is ("nvidia,lp0-vec" in the PMC
+ * node) and keep that memory away from it. Nothing is added if the code
+ * could not be prepared, so the kernel cannot select LP0 then.
+ */
+u32 warmboot_code_addr;
+u32 warmboot_code_size;
+
+static void ft_lp0_vec_setup(void *blob)
+{
+	const char *compatible;
+	fdt32_t vec[2];
+	int node, ret;
+
+	if (!warmboot_code_addr)
+		return;
+
+	switch (tegra_get_chip()) {
+	case CHIPID_TEGRA20:
+		compatible = "nvidia,tegra20-pmc";
+		break;
+
+	case CHIPID_TEGRA30:
+		compatible = "nvidia,tegra30-pmc";
+		break;
+
+	case CHIPID_TEGRA114:
+		compatible = "nvidia,tegra114-pmc";
+		break;
+
+	case CHIPID_TEGRA124:
+		compatible = "nvidia,tegra124-pmc";
+		break;
+
+	case CHIPID_TEGRA210:
+		compatible = "nvidia,tegra210-pmc";
+		break;
+
+	default:
+		return;
+	}
+
+	node = fdt_node_offset_by_compatible(blob, -1, compatible);
+	if (node < 0) {
+		log_warning("LP0: no PMC node in the kernel DT\n");
+		return;
+	}
+
+	ret = fdt_add_mem_rsv(blob, warmboot_code_addr, warmboot_code_size);
+	if (ret) {
+		log_err("LP0: cannot reserve the warm boot code: %s\n", fdt_strerror(ret));
+		return;
+	}
+
+	vec[0] = cpu_to_fdt32(warmboot_code_addr);
+	vec[1] = cpu_to_fdt32(warmboot_code_size);
+	ret = fdt_setprop(blob, node, "nvidia,lp0-vec", vec, sizeof(vec));
+	if (ret)
+		log_err("LP0: cannot set nvidia,lp0-vec: %s\n", fdt_strerror(ret));
+}
 
 /*
  * This function is called right before the kernel is booted. "blob" is the
@@ -32,6 +97,9 @@ int ft_system_setup(void *blob, struct bd_info *bd)
 		if (ret)
 			return ret;
 	}
+
+	if (IS_ENABLED(CONFIG_TEGRA_LP0))
+		ft_lp0_vec_setup(blob);
 
 	return 0;
 }
