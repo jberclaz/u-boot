@@ -50,6 +50,12 @@
 	"fdt_addr_r=0x83000000\0" \
 	"ramdisk_addr_r=0x83100000\0"
 
+#ifdef CONFIG_TEGRA_LP0
+/* LP0 warm boot code (header + code) offset in SDRAM */
+#define TEGRA_LP0_ADDR			(NV_PA_SDRAM_BASE + 0x1C406000)
+#define TEGRA_LP0_SIZE			0x2000
+#endif
+
 /* Defines for SPL */
 
 #endif /* _TEGRA30_COMMON_H_ */
