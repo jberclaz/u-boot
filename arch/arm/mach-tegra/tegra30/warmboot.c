@@ -137,10 +137,22 @@ static const struct pmc_scratch_field scratch_7_ddr3[] = {
 	field(TYPE_SDRAM, sdram_offset(emc_rfc), 8 : 0, 31 : 23),
 };
 
+/*
+ * The boot ROM reads bits 31:16 of SCRATCH7 for all memory types (emc_rfc
+ * included), and bits 15:0 as the LPDDR2 extra mode register only.
+ */
 static const struct pmc_scratch_field scratch_7_lpddr2[] = {
 	field(TYPE_CONST, 0, 31 : 0, 31 : 0),
 	field(TYPE_SDRAM, sdram_offset(emc_wb_mrw_extra), 23 : 16, 7 : 0),
 	field(TYPE_SDRAM, sdram_offset(emc_wb_mrw_extra), 7 : 0, 15 : 8),
+	field(TYPE_SDRAM, sdram_offset(emc_wb_emr3), 26 : 26, 16 : 16),
+	field(TYPE_SDRAM, sdram_offset(emc_wb_emr2), 26 : 26, 17 : 17),
+	field(TYPE_SDRAM, sdram_offset(emc_wb_mrs_extra), 26 : 26, 18 : 18),
+	field(TYPE_SDRAM, sdram_offset(emc_wb_mrs), 26 : 26, 19 : 19),
+	field(TYPE_SDRAM, sdram_offset(emc_wb_emrs), 26 : 26, 20 : 20),
+	field(TYPE_SDRAM, sdram_offset(emc_zq_cal_ddr3_wb), 0 : 0, 21 : 21),
+	field(TYPE_SDRAM, sdram_offset(emc_zq_cal_ddr3_wb), 4 : 4, 22 : 22),
+	field(TYPE_SDRAM, sdram_offset(emc_rfc), 8 : 0, 31 : 23),
 };
 
 static const struct pmc_scratch_field scratch_8[] = {
