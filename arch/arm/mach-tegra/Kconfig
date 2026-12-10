@@ -191,6 +191,16 @@ config TEGRA_SUPPORT_NON_SECURE
 	  Certain impossible actions will be skipped if the CPU is in NS mode,
 	  such as ARM architectural timer initialization.
 
+config TEGRA_LP0
+	bool "Tegra LP0 warm boot support"
+	depends on TEGRA20 || TEGRA30
+	select TEGRA_CLOCK_SCALING if TEGRA20
+	select TEGRA_CRYPTO
+	help
+	  Save the SDRAM parameters in the PMC scratch registers and prepare
+	  the warm boot code, so that the boot ROM can resume Linux from LP0
+	  (deep sleep).
+
 config CI_UDC_HAS_HOSTPC
 	def_bool y
 	depends on CI_UDC && !TEGRA20
