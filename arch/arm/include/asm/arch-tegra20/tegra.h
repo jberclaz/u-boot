@@ -9,6 +9,7 @@
 
 #define NV_PA_SDRAM_BASE	0x00000000
 #define NV_PA_MC_BASE		0x7000F000
+#define NV_PA_AHB_BASE		0x6000C000
 
 #include <asm/arch-tegra/tegra.h>
 
