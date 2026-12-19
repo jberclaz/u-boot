@@ -15,9 +15,67 @@
 #include <asm/arch-tegra/clk_rst.h>
 #include <asm/arch-tegra/pmc.h>
 #include <asm/arch-tegra/warmboot.h>
+#include <linux/bitops.h>
 #include "warmboot_avp.h"
 
 #define DEBUG_RESET_CORESIGHT
+
+#ifdef CONFIG_TARGET_STAR
+/*
+ * DEBUG (LG P990 only): blink the camera flash LED to show how far the
+ * LP0 resume gets. The AAT1270 enable pin ENSET is GPIO PT2 and its flash
+ * trigger FLEN is GPIO PBB4: ENSET high with FLEN low is torch mode.
+ * Everything here must be inlined, since only wb_start() is copied.
+ */
+#define WB_DBG_GPIO_PT_CNF	0x6000d20c
+#define WB_DBG_GPIO_PT_OE	0x6000d21c
+#define WB_DBG_GPIO_PT_OUT	0x6000d22c
+#define WB_DBG_GPIO_PBB_CNF	0x6000d30c
+#define WB_DBG_GPIO_PBB_OE	0x6000d31c
+#define WB_DBG_GPIO_PBB_OUT	0x6000d32c
+#define WB_DBG_PT2		BIT(2)
+#define WB_DBG_PBB4		BIT(4)
+#define WB_DBG_TRISTATE_REG_A	0x70000014
+#define WB_DBG_TRI_DTB		BIT(12)
+#define WB_DBG_GPIO_CLK		BIT(8)	/* CLK_ENB_L / RST_DEVICES_L */
+
+static __always_inline void wb_dbg_delay_ms(u32 ms)
+{
+	u32 start = readl(TIMER_USEC_CNTR);
+
+	while (readl(TIMER_USEC_CNTR) - start < ms * 1000)
+		;
+}
+
+static __always_inline void wb_dbg_blink(struct clk_rst_ctlr *clkrst,
+					 u32 count)
+{
+	u32 i;
+
+	setbits_le32(&clkrst->crc_clk_out_enb[TEGRA_DEV_L], WB_DBG_GPIO_CLK);
+	clrbits_le32(&clkrst->crc_rst_dev[TEGRA_DEV_L], WB_DBG_GPIO_CLK);
+
+	/* FLEN low, ENSET low, both as GPIO outputs */
+	clrbits_le32(WB_DBG_GPIO_PBB_OUT, WB_DBG_PBB4);
+	setbits_le32(WB_DBG_GPIO_PBB_OE, WB_DBG_PBB4);
+	setbits_le32(WB_DBG_GPIO_PBB_CNF, WB_DBG_PBB4);
+	clrbits_le32(WB_DBG_GPIO_PT_OUT, WB_DBG_PT2);
+	setbits_le32(WB_DBG_GPIO_PT_OE, WB_DBG_PT2);
+	setbits_le32(WB_DBG_GPIO_PT_CNF, WB_DBG_PT2);
+	clrbits_le32(WB_DBG_TRISTATE_REG_A, WB_DBG_TRI_DTB);
+
+	wb_dbg_delay_ms(1000);
+	for (i = 0; i < count; i++) {
+		setbits_le32(WB_DBG_GPIO_PT_OUT, WB_DBG_PT2);
+		wb_dbg_delay_ms(300);
+		clrbits_le32(WB_DBG_GPIO_PT_OUT, WB_DBG_PT2);
+		wb_dbg_delay_ms(300);
+	}
+	wb_dbg_delay_ms(1000);
+}
+#else
+#define wb_dbg_blink(clkrst, count)	do { } while (0)
+#endif
 
 void wb_start(void)
 {
@@ -32,6 +90,9 @@ void wb_start(void)
 	union pllx_misc_reg pllx_misc;
 	union scratch3_reg scratch3;
 	u32 reg;
+
+	/* DEBUG: 1 blink, the boot ROM restored SDRAM and started this code */
+	wb_dbg_blink(clkrst, 1);
 
 	/* enable JTAG & TBE */
 	writel(CFG_CTL_TBE | CFG_CTL_JTAG, &apb_misc->cfg_ctl);
@@ -206,6 +267,9 @@ void wb_start(void)
 	      SCLK_SYS_STATE_IDLE;
 	writel(reg, &clkrst->crc_sclk_brst_pol);
 
+	/* DEBUG: 2 blinks, PLLX is up and CPU0 is about to start */
+	wb_dbg_blink(clkrst, 2);
+
 	/* avp_resume: no return after the write */
 	reg = readl(&clkrst->crc_rst_dev[TEGRA_DEV_L]);
 	reg &= ~CPU_RST;
@@ -222,6 +286,8 @@ do_reset:
 	 * Execution comes here if something goes wrong. The chip is reset and
 	 * a cold boot is performed.
 	 */
+	/* DEBUG: 5 blinks, wrong load address or not on the AVP */
+	wb_dbg_blink(clkrst, 5);
 	writel(SWR_TRIG_SYS_RST, &clkrst->crc_rst_dev[TEGRA_DEV_L]);
 	goto do_reset;
 }
