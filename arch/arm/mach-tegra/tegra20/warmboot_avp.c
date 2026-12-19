@@ -192,7 +192,7 @@ void wb_start(void)
 	pllx_base.bypass = 0;
 	writel(pllx_base.word, &clkrst->crc_pll_simple[SIMPLE_PLLX].pll_base);
 
-	writel(0, flow->halt_cpu_events);
+	writel(0, &flow->halt_cpu_events);
 
 	reg = CPU_CMPLX_CPURESET0 | CPU_CMPLX_DBGRESET0 | CPU_CMPLX_DERESET0;
 	writel(reg, &clkrst->crc_cpu_cmplx_clr);
@@ -214,7 +214,7 @@ void wb_start(void)
 	/* avp_halt: */
 avp_halt:
 	reg = EVENT_MODE_STOP | EVENT_JTAG;
-	writel(reg, flow->halt_cop_events);
+	writel(reg, &flow->halt_cop_events);
 	goto avp_halt;
 
 do_reset:
